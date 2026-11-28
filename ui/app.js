@@ -1362,6 +1362,7 @@ const ENGINES = [
   { id: "libre", name: "LibreTranslate", badge: "Free / self-hosted", d: "Open source. Use your own server or a hosted one." },
   { id: "claude", name: "Claude (Anthropic)", badge: "≈ $1 per game", d: "Best with slang, jokes and context. Can use a dialect. Paid per use." },
   { id: "openai", name: "ChatGPT (OpenAI)", badge: "≈ $1 per game", d: "Natural translations with context, like Claude. Can use a dialect. Paid per use." },
+  { id: "ollama", name: "Ollama (local LLM)", badge: "Free", d: "A language model running on this PC through Ollama. No account, no internet, no per-line cost. Quality and speed depend on the model you pick." },
 ];
 const ENGINE_FIELDS = {
   local: [],
@@ -1373,6 +1374,11 @@ const ENGINE_FIELDS = {
     ["claude_key", "Anthropic API key", "password"],
     ["claude_model", "Model", "select", null, [["claude-haiku-5-5", "Claude Haiku 5.5 — cheapest, fast"], ["claude-sonnet-5-5", "Claude Sonnet 5.5 — better"], ["claude-opus-5-5", "Claude Opus 5.5 — best, ~40× Haiku's price"]]],
     ["dialect", "Arabic variety", "select", null, [["msa", "Modern Standard (الفصحى)"], ["egyptian", "Egyptian (مصري)"], ["gulf", "Gulf (خليجي)"], ["levantine", "Levantine (شامي)"], ["saudi", "Saudi (سعودي)"]]],
+    ["llm_notes", "Your notes for the model", "textarea", "Optional. Names, places, terms or a tone to keep the same, one per line. They are sent with every line the model translates (ready translations don't use them)."],
+  ],
+  ollama: [
+    ["ollama_url", "Ollama server URL", "text", "Default: http://localhost:11434"],
+    ["ollama_model", "Model", "text", "A model you have pulled in Ollama, e.g. qwen3:14b"],
     ["llm_notes", "Your notes for the model", "textarea", "Optional. Names, places, terms or a tone to keep the same, one per line. They are sent with every line the model translates (ready translations don't use them)."],
   ],
   openai: [

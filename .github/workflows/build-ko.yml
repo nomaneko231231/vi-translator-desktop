@@ -1,4 +1,4 @@
-name: Build Windows (Japanese fork)
+name: Build Windows (Korean source)
 
 # Manual build for this fork: builds only the Windows x64 executable and
 # uploads it as a workflow artifact. It does not create a release and does
