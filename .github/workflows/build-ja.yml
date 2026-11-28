@@ -1,0 +1,45 @@
+name: Build Windows (Japanese fork)
+
+# Manual build for this fork: builds only the Windows x64 executable and
+# uploads it as a workflow artifact. It does not create a release and does
+# not need the upstream updater signing key.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add x86_64-pc-windows-msvc
+
+      - name: Test core
+        run: cargo test -p vi-translator-core --target x86_64-pc-windows-msvc
+
+      - name: Build
+        working-directory: src-tauri
+        run: cargo build --release --target x86_64-pc-windows-msvc
+
+      - name: Name the executable
+        run: |
+          mkdir -p out
+          cp "target/x86_64-pc-windows-msvc/release/vi-translator.exe" "out/vi-translator-windows-x64-ja.exe"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vi-translator-windows-x64-ja
+          path: out/*
+          if-no-files-found: error
