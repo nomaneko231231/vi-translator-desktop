@@ -224,6 +224,10 @@ impl LocalMt {
 /// has two or more English words the English line didn't have: an answer in English, not a translation.
 /// Names and terms kept from the line (GTA+, Vice City) are in it, so they don't count.
 fn english_leak(line: &str, out: &str, native: &str) -> bool {
+    // ko fork: an answer containing Japanese script is a translation, not a leak.
+    if out.chars().any(|c| ('\u{3040}'..='\u{30ff}').contains(&c) || ('\u{4e00}'..='\u{9fff}').contains(&c)) {
+        return false;
+    }
     if native.chars().any(|c| c.is_ascii_alphabetic()) {
         return false;
     }
@@ -581,7 +585,7 @@ impl Translator {
                     self.http
                         .post(format!("https://{host}/v2/translate"))
                         .header("Authorization", format!("DeepL-Auth-Key {}", cfg.deepl_key))
-                        .json(&json!({ "text": texts, "source_lang": "EN", "target_lang": crate::langs::get(&cfg.target_lang).deepl })),
+                        .json(&json!({ "text": texts, "source_lang": "KO", "target_lang": crate::langs::get(&cfg.target_lang).deepl })),
                 )?;
                 strings(&v["translations"], |t| t["text"].as_str())
             }
@@ -590,7 +594,7 @@ impl Translator {
                 let mut req = self
                     .http
                     .post(format!(
-                        "https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&from=en&to={}",
+                        "https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&from=ko&to={}",
                         crate::langs::get(&cfg.target_lang).azure
                     ))
                     .header("Ocp-Apim-Subscription-Key", &cfg.azure_key);
@@ -607,13 +611,13 @@ impl Translator {
                     self.http
                         .post("https://translation.googleapis.com/language/translate/v2")
                         .header("X-goog-api-key", &cfg.google_key)
-                        .json(&json!({ "q": texts, "source": "en", "target": crate::langs::get(&cfg.target_lang).google, "format": "text" })),
+                        .json(&json!({ "q": texts, "source": "ko", "target": crate::langs::get(&cfg.target_lang).google, "format": "text" })),
                 )?;
                 strings(&v["data"]["translations"], |t| t["translatedText"].as_str())
             }
             "libre" => {
                 need(&cfg.libre_url, "LibreTranslate URL")?;
-                let mut body = json!({ "q": texts, "source": "en", "target": crate::langs::get(&cfg.target_lang).libre, "format": "text" });
+                let mut body = json!({ "q": texts, "source": "ko", "target": crate::langs::get(&cfg.target_lang).libre, "format": "text" });
                 if !cfg.libre_key.is_empty() {
                     body["api_key"] = json!(cfg.libre_key);
                 }
@@ -652,10 +656,10 @@ impl Translator {
         };
         let name = lang.name;
         let system = format!(
-            "You translate English video-game text (subtitles and on-screen instructions) into {name} for players reading live.\n\
+            "You translate Korean video-game text (subtitles and on-screen instructions) into {name} for players reading live.\n\
              Target language: {target}.\n\
              Rules:\n\
-             - Output ONLY the {name} translation of the NEW line. No quotes, notes or English.\n\
+             - Output ONLY the {name} translation of the NEW line. No quotes, notes or Korean.\n\
              - Keep it short enough to read in 2-3 seconds; meaning and tone over literal wording.\n\
              - Translate slang, jokes and insults naturally (tone down only the most graphic slurs).\n\
              - The line came from OCR and may have small errors; silently fix obvious ones.\n\
@@ -683,7 +687,7 @@ impl Translator {
                 colors.insert(n.to_string(), color.clone());
             }
         }
-        let context: Vec<String> = self.history.iter().map(|(en, ar)| format!("EN: {en}\nAR: {ar}")).collect();
+        let context: Vec<String> = self.history.iter().map(|(en, ar)| format!("KO: {en}\nJA: {ar}")).collect();
         let prompt = if context.is_empty() {
             format!("NEW line:\n{tagged}")
         } else {
@@ -876,16 +880,16 @@ impl Translator {
         let l = crate::langs::get(lang);
         let prompt = format!(
             "This is a screenshot of a video game. Make the same screenshot as if the game were localized into {name} ({native}).\n\
-             - Replace every piece of English text with its {name} translation: the phone and its apps, menus, subtitles, \
+             - Replace every piece of Korean text with its {name} translation: the phone and its apps, menus, subtitles, \
              instructions, buttons and their labels, prompts, signs and logos on the screen. Translate naturally, as a \
              professional game localization would; write names in {name} script.\n\
-             - Set the {name} text in the same place, size, colour, weight and style as the English it replaces{rtl}.\n\
+             - Set the {name} text in the same place, size, colour, weight and style as the Korean it replaces{rtl}.\n\
              - Change NOTHING else: keep the same composition, people, faces, vehicles, roads, sky, buildings, the minimap \
              and its icons, the speedometer and every number, button icons and colours exactly as they are.\n\
              - Keep the image's full frame and aspect ratio.",
             name = l.name,
             native = l.native,
-            rtl = if l.rtl { ", right-to-left and right-aligned where the English was left-aligned" } else { "" },
+            rtl = if l.rtl { ", right-to-left and right-aligned where the Korean was left-aligned" } else { "" },
         );
         let ratio = w as f64 / h.max(1) as f64;
         let aspect = [("16:9", 16.0 / 9.0), ("4:3", 4.0 / 3.0), ("3:2", 1.5), ("1:1", 1.0), ("21:9", 21.0 / 9.0), ("16:10", 1.6)]
@@ -943,7 +947,7 @@ impl Translator {
             bail!("the Azure endpoint must be your resource's address, like https://<name>.cognitiveservices.azure.com");
         }
         let to = crate::langs::get(lang).azure;
-        let url = format!("{endpoint}/translator/document:translate?api-version=2026-03-01&sourceLanguage=en&targetLanguage={to}");
+        let url = format!("{endpoint}/translator/document:translate?api-version=2026-03-01&sourceLanguage=ko&targetLanguage={to}");
         let boundary = "----vitranslator-snapshot-7d1f";
         let mut body = format!("--{boundary}\r\nContent-Disposition: form-data; name=\"document\"; filename=\"snapshot.png\"\r\nContent-Type: image/png\r\n\r\n").into_bytes();
         body.extend_from_slice(png);
