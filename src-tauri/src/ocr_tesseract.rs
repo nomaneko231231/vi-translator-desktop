@@ -15,7 +15,7 @@ pub struct Engine {
 }
 
 fn create() -> Result<Tesseract> {
-    Tesseract::new(None, Some("eng")).context("Tesseract with English is not installed (packages tesseract-ocr, tesseract-ocr-eng)")
+    Tesseract::new(None, Some("kor")).context("Tesseract with Korean is not installed (packages tesseract-ocr, tesseract-ocr-kor)")
 }
 
 impl Engine {

@@ -16,9 +16,9 @@ pub struct Engine {
 impl Engine {
     /// Must be called on a thread that has WinRT initialised (see `init_thread`).
     pub fn new() -> Result<Self> {
-        let lang = Language::CreateLanguage(&HSTRING::from("en-US"))?;
+        let lang = Language::CreateLanguage(&HSTRING::from("ko-KR"))?;
         let engine = OcrEngine::TryCreateFromLanguage(&lang)
-            .context("Windows English OCR is not installed (Settings > Time & language > Language > English)")?;
+            .context("Windows Korean OCR is not installed (Settings > Time & language > Language > Korean)")?;
         Ok(Self { engine })
     }
 

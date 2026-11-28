@@ -66,7 +66,7 @@ unsafe fn recognize(grey: &[u8], w: u32, h: u32) -> Result<Vec<RawWord>> {
     let image = unsafe { grey_image(grey, w, h)? };
     let request = VNRecognizeTextRequest::new();
     request.setRecognitionLevel(VNRequestTextRecognitionLevel::Accurate);
-    request.setRecognitionLanguages(&NSArray::from_retained_slice(&[NSString::from_str("en-US")]));
+    request.setRecognitionLanguages(&NSArray::from_retained_slice(&[NSString::from_str("ko-KR")]));
     request.setUsesLanguageCorrection(true);
     let options: Retained<NSDictionary<VNImageOption, AnyObject>> = NSDictionary::new();
     let handler = unsafe { VNImageRequestHandler::initWithCGImage_options(VNImageRequestHandler::alloc(), &image, &options) };
