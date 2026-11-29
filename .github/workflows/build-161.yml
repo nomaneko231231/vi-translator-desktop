@@ -1,0 +1,55 @@
+name: Build Windows (Japanese fork, v1.6.1)
+
+# Manual build for this fork (v1.6.1 base): builds only the Windows x64 executable and
+# uploads it as a workflow artifact. It does not create a release and does not need the
+# upstream updater signing key.
+#
+# The core submodule is recorded at the upstream pin, so after checkout this workflow
+# moves the core to the tip of the fork's own client-core main branch, which carries
+# the Japanese target language and the Ollama engine.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Use the fork's core (Japanese + Ollama)
+        run: |
+          git -C core fetch origin main
+          git -C core checkout origin/main
+          git -C core log --oneline -1
+
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add x86_64-pc-windows-msvc
+
+      - name: Test core
+        run: cargo test -p vi-translator-core --target x86_64-pc-windows-msvc
+
+      - name: Build
+        working-directory: src-tauri
+        run: cargo build --release --target x86_64-pc-windows-msvc
+
+      - name: Name the executable
+        run: |
+          mkdir -p out
+          cp "target/x86_64-pc-windows-msvc/release/vi-translator.exe" "out/vi-translator-windows-x64-ja161.exe"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vi-translator-windows-x64-ja161
+          path: out/*
+          if-no-files-found: error
